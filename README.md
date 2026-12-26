@@ -9,8 +9,8 @@ A desktop companion that speaks English and فارسی. Open a paper and ask whe
 You need **Python 3.10 or newer**, Git, and a web browser. The home screen, language switch, jokes and small built-in reference collection run with Python’s standard library.
 
 ```bash
-git clone https://github.com/ocicap/Genius-CAP.git
-cd Genius-CAP
+git clone https://github.com/ocicap/CAP.git
+cd CAP
 python3 -m cap
 ```
 
