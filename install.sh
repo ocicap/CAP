@@ -18,7 +18,7 @@ fi
 mkdir -p "$prefix" "$bindir" "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-curl -fLsS https://github.com/ocicap/CAP/releases/download/v0.2.0/CAP-desktop.zip -o "$tmp/CAP.zip"
+curl -fLsS https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.2.1/CAP-desktop.zip -o "$tmp/CAP.zip"
 "$py" -m zipfile -e "$tmp/CAP.zip" "$tmp/src"
 "$py" -m venv "$prefix/venv"
 "$prefix/venv/bin/python" -m pip install "$tmp/src/CAP"

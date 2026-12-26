@@ -9,14 +9,14 @@ CAP lives on your desktop as a red spider. Launch it and it speaks. Say **“Cap
 On Ubuntu, Debian, or Fedora with a desktop session, run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.2.0/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
+curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.2.1/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
 ```
 
 Open **CAP** from your applications menu, or run `~/.local/bin/cap`. The installer creates a per-user Python environment. It uses the system package manager if Python, Tk, or PortAudio is missing. Other distributions need Python 3.10–3.13 with Tk and venv, PortAudio, and curl. PDF extraction also uses Poppler.
 
 ## Download for Windows
 
-[Download CAP Setup for Windows x64](https://github.com/ocicap/CAP/releases/download/v0.2.0/CAP-Setup.exe). Run the installer and open the **CAP** desktop shortcut. Setup downloads a per-user Python runtime if needed and installs the speech dependencies. The installer is unsigned. The Windows build has been packaged on Linux and awaits a real Windows audio test.
+[Download CAP Setup for Windows x64](https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.2.1/CAP-Setup.exe). Run the installer and open the **CAP** desktop shortcut. Setup downloads a per-user Python runtime if needed and installs the speech dependencies. The installer is unsigned. The Windows build has been packaged on Linux and awaits a real Windows audio test.
 
 Both installers need the internet for setup. On first launch the microphone listener downloads a multilingual Whisper model. **Speech output works independently** using the bundled eSpeak NG engine, including a Persian voice. There is no speech subscription. The voice is synthetic. First-run model preparation may take several minutes.
 
