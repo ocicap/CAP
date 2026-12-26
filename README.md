@@ -1,89 +1,60 @@
 # CAP
 
-A desktop companion that speaks English and فارسی. Open a paper and ask where the author makes a claim. Hear the story of a city on the Silk Road. Ask for a joke when the footnotes start winning.
+CAP lives on your desktop as a red spider. Launch it and it speaks. Say **“Cap, tell me a joke”** and it answers through your speakers. The spider walks across its web, casts silk toward the edges, and moves its legs faster while CAP talks. Your conversation stays off the screen.
 
-![CAP's Linux home screen with its red spider emblem, navy web, three starter prompts and message box](docs/cap-desktop.png)
+![CAP's native desktop spider moving across its web](docs/cap-agent.gif)
 
-## Start CAP on Linux
+## Install on Linux
 
-You need **Python 3.10 or newer**, Git, and a web browser. The home screen, language switch, jokes and small built-in reference collection run with Python’s standard library.
+On Ubuntu, Debian, or Fedora with a desktop session, run:
 
-```bash
+```sh
+curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.2.0/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
+```
+
+Open **CAP** from your applications menu, or run `~/.local/bin/cap`. The installer creates a per-user Python environment. It uses the system package manager if Python, Tk, or PortAudio is missing. Other distributions need Python 3.10–3.13 with Tk and venv, PortAudio, and curl. PDF extraction also uses Poppler.
+
+## Download for Windows
+
+[Download CAP Setup for Windows x64](https://github.com/ocicap/CAP/releases/download/v0.2.0/CAP-Setup.exe). Run the installer and open the **CAP** desktop shortcut. Setup downloads a per-user Python runtime if needed and installs the speech dependencies. The installer is unsigned. The Windows build has been packaged on Linux and awaits a real Windows audio test.
+
+Both installers need the internet for setup. On first launch the microphone listener downloads a multilingual Whisper model. **Speech output works independently** using the bundled eSpeak NG engine, including a Persian voice. There is no speech subscription. The voice is synthetic. First-run model preparation may take several minutes.
+
+## Talk to it
+
+- **“Cap.”** Hear a greeting. You have eight seconds after a reply to speak a follow-up. Later, start your next request with “Cap.”
+- **“FarsiCap.”** CAP switches to Persian and remembers the setting. Say **«کپ، ساعت چنده؟»** or switch back with **“EnglishCap.”** The language button also works.
+- **“Remember that my project is called Atlas.”** CAP acknowledges the note. **“What did I say last time?”** works after a restart. **“Forget our conversations”** clears saved exchanges.
+- **“Cap, list my downloads.”** Hear up to twenty filenames, without opening a terminal.
+- **“Cap, open notes.pdf and read it.”** CAP reads a passage aloud. Say **“keep reading”**, ask a question, or **“close the file.”** It can also read plain text, Markdown, CSV, JSON, HTML source, and text from DOCX. For PDF install `pdftotext` on your PATH. Scanned pages require OCR.
+- **“History mode: trade in the Indian Ocean.”** With a chat model, CAP tells a longer story. Ask for a short account when you prefer one.
+
+Click the spider to call CAP, **Mute mic** to pause listening, or **Stop voice** to interrupt speech. **Type privately** opens a masked command field. Enter submits it and hides it again. The window shows agent status, never a chat transcript.
+
+### Set up open-ended conversation
+
+Start [Ollama](https://ollama.com/download) and run `ollama pull qwen3:4b`. CAP uses it for open-ended chat, contextual jokes, document questions and long history. No network is needed after the local models are downloaded. The greeting, language controls, notes, clock, Downloads listing, and starter knowledge work without a chat model. Set `CAP_LOCAL_MODEL` to choose another installed model.
+
+For cloud chat, set `CAP_API_KEY` before launch. The defaults use OpenAI's chat completions API and `gpt-4o-mini`. Override with `CAP_API_URL` (HTTPS) and `CAP_CLOUD_MODEL`. General questions and recent context go to that provider. Document questions use local Ollama.
+
+### Memory and microphone
+
+Conversation memory is a local SQLite file under `${XDG_CONFIG_HOME:-~/.config}/cap/`. CAP uses the five most recent saved exchanges as model context. Document passages stay out of general chat memory. This database contains readable text. Keep passwords in a password manager.
+
+Microphone transcription runs locally. **Voice ID** lets you enroll with three sentences and pauses. This optional setup downloads the upstream speaker model and keeps a voiceprint on the device. Once enrolled, say “Cap” together with your request so CAP hears enough speech to compare. Short or uncertain voice matches are ignored. Speaker matching has false accepts and false rejects. Physical access to your unlocked desktop still permits typed input.
+
+## Running from source
+
+```sh
 git clone https://github.com/ocicap/CAP.git
 cd CAP
-python3 -m cap
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python -m cap
 ```
 
-Using a downloaded ZIP? Extract it, open a terminal in the folder containing this README, and run the last command. CAP opens a private loopback address in your browser. Leave the terminal running and press **Ctrl+C** there to quit. If your browser didn’t open, click the address printed in the terminal.
+The default entry point opens a native Tk window. CAP uses its own audio input/output pipeline. On Linux, confirm that your chosen Python includes Tk and that PortAudio is installed. On Windows the installer handles desktop launch. Set `CAP_WHISPER_MODEL` to another faster-whisper model name or an existing local model directory if needed.
 
-**First conversation:** choose **Break the ice**, then **Send**. Click **EN → فارسی** or type `farsiCap` to switch languages. Type `EnglishCap` to switch back. **Read replies aloud** uses the voices installed in your browser or operating system. Persian voice availability varies by system.
+If CAP is silent, check the **status under the spider**, the system default speaker, and application volume. If only input fails, check microphone permissions, the default capture device, and whether the model has finished downloading. The companion can still accept masked typed commands and speak replies.
 
-### Give CAP a local model
-
-For open-ended conversation, PDF questions and history, install [Ollama for Linux](https://ollama.com/download/linux). With Ollama running, download the default model once:
-
-```bash
-ollama pull qwen3:4b
-ollama run qwen3:4b "Say hello in Persian"
-```
-
-Exit the model session with `/bye`, then launch CAP. The model stays on disk for offline use. To use an already-installed model, start CAP with `CAP_LOCAL_MODEL=your-model-name python3 -m cap`. Speed and answer quality depend on your hardware and model.
-
-### Read a PDF
-
-Install Poppler. On Ubuntu or Debian run `sudo apt install poppler-utils`. On Fedora use `sudo dnf install poppler-utils`. Put a text-based PDF in Downloads, then try these in sequence:
-
-> Open lecture-notes.pdf and read it  
-> Keep reading  
-> Which page explains the main assumption?  
-> Close the PDF
-
-CAP opens the file in your viewer and reads it in passages. Questions use page excerpts and the local Ollama model. Check citations in the original document. Image-only scans need OCR first. For duplicate names, give the full path.
-
-## What to try
-
-| Ask CAP | What happens |
-| --- | --- |
-| **History mode: trade in the Indian Ocean** | CAP asks the model for a long account covering chronology, two episodes and the consequences. Add “keep it short” for a brief version. |
-| **تاریخچهٔ چاپ در کره را بگو** | In Farsi mode, CAP narrates in Persian. The mode survives a restart. |
-| **What is progressive overload?** | Get a built-in training explanation even before installing a model. |
-| **Tell me a joke** | CAP can answer immediately. In a conversation, a configured model can riff on the subject you were discussing. |
-| **What changes if I cut my study time in half?** | CAP uses recent turns so you can refine a plan. The default launcher keeps those turns in memory until you quit. |
-
-## How it works
-
-The page sends your message to a Python process bound to `127.0.0.1`. Language commands and built-in answers run there. The PDF reader extracts page text with Poppler. Open-ended questions go to Ollama by default. CAP starts with an empty conversation and learns your interests from what you share.
-
-**Optional cloud chat.** Set `CAP_API_KEY` in your environment to use the OpenAI API for general chat and history. You can set `CAP_CLOUD_MODEL` (default `gpt-4o-mini`) and `CAP_API_URL` for another compatible HTTPS chat-completions provider. When cloud mode is active, general prompts and recent general chat turns go to that provider and its usage charges apply. PDF questions in the default launcher always use Ollama. Keep keys out of Git.
-
-**Language preference** lives under `${XDG_CONFIG_HOME:-~/.config}/cap/`. The lightweight interface recognizes Persian script for its language reminder. The full desktop runtime also uses speech-language detection.
-
-## Hands-free desktop runtime
-
-The lightweight launcher above takes typed input. The [full desktop source](desktop/) also includes the microphone listener, “Cap” wake word, tray controls, voice enrollment and the alternate dashboard. It has a separate installation and a larger dependency set.
-
-On Linux, this runtime expects Python 3.11, uv, Node.js 22.22 or newer, npm 11.19.x, a working microphone, PortAudio and Tk. Install `espeak-ng` for private speech output. From the repository root:
-
-```bash
-cd desktop
-uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser --python 3.11
-(cd frontend && npx -y npm@11.19.0 ci)
-.venv/bin/python -m ultron.ultron_desktop --open
-```
-
-The Python module retains its upstream import name. This installation is experimental on Linux. In the release workspace the dashboard dependencies failed npm integrity checks, so the complete hands-free installation and microphone flow remain unverified. The starter interface runs independently. Voice identification in the inherited runtime is a convenience feature and cannot protect passwords. Linux-wide Pilot automation, a password vault, and persistent wake-up challenges remain development goals.
-
-## Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| Model unavailable | Run `ollama list` and confirm your chosen model is installed. Check the Ollama service on port 11434. |
-| Browser didn’t open | Run `python3 -m cap --no-browser` and open the printed URL on the same PC. |
-| PDF won’t open | Run `pdftotext -v`, check the filename, then try its absolute path. |
-| A reply sounds wrong in Persian | Install a Persian system voice or turn off **Read replies aloud** to use text. |
-
-## Development and credits
-
-Run `python3 -m unittest discover -s tests` for the starter tests. The lightweight UI lives in [cap/web](cap/web/), the conversation service in [cap/__main__.py](cap/__main__.py), and the earlier desktop runtime in [desktop](desktop/).
-
-CAP builds on [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) and [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The spider emblem and web treatment were created for CAP. See the [Apache 2.0 license](LICENSE) and [upstream notices](NOTICE).
+CAP builds on [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) and [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The earlier desktop runtime is preserved in [desktop](desktop/). The spider art and motion are original to CAP. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

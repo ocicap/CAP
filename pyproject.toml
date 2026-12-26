@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocicap-desktop"
+version = "0.2.0"
+description = "CAP bilingual voice companion"
+requires-python = ">=3.10,<3.14"
+dependencies = ["httpx>=0.27,<1", "numpy>=1.24,<3", "sounddevice>=0.5,<0.6", "espeakng-loader>=0.2,<1", "faster-whisper>=1.1,<2"]
+
+[project.gui-scripts]
+cap = "cap.agent:main"
+
+[tool.setuptools]
+packages = ["cap"]
