@@ -131,15 +131,28 @@ class DesktopActions:
             term = next(group for group in match.groups() if group).strip().rstrip(".")
             self.site = "youtube"
             return self.open("https://www.youtube.com/results?" + urlencode({"search_query":term}), fa)
+        # In a two-part request, only the first part belongs in the focused field.
+        # A plain "type ..." command still preserves the listener's literal words.
+        combined = re.fullmatch(
+            r"(?:type|dictate)\s+(.+?)\s+and (?:then )?"
+            r"(ask (?:chat\s*gpt\s+.+|.+\s+(?:from|on) chat\s*gpt[.!?]?))",
+            text, re.I,
+        )
+        chat_text = combined[2] if combined else text
         chat = re.fullmatch(
             r"(?:open (?:chat\s*gpt) and (?:ask|type)|ask (?:chat\s*gpt))\s*[,،:]?\s+(.+)"
-            r"|ask\s+(.+)\s+(?:from|on) chat\s*gpt"
-            r"|از چت\s*جی\s*پی\s*تی بپرس\s+(.+)", text, re.I)
+            r"|ask\s+(.+)\s+(?:from|on) chat\s*gpt[.!?]?"
+            r"|از چت\s*جی\s*پی\s*تی بپرس\s+(.+)", chat_text, re.I)
         if chat:
+            if combined:
+                error = self.dictate(combined[1], fa)
+                if error:
+                    return error
             prompt = next(group for group in chat.groups() if group)
             self.site = "chatgpt"
             self.pending = (prompt, time.monotonic()+45)
-            return "این پرسش را به چت‌جی‌پی‌تی بفرستم؟" if fa else "Send that question to ChatGPT? Say yes or cancel."
+            confirm = "این پرسش را به چت‌جی‌پی‌تی بفرستم؟" if fa else "Send that question to ChatGPT? Say yes or cancel."
+            return ("Typed. " if combined else "") + confirm
         telegram = re.fullmatch(r"(?:open telegram (?:and (?:go to|open) )?|open )@([a-z][a-z0-9_]{3,31})[.]?", text, re.I)
         if telegram:
             return self.open("https://t.me/" + telegram[1], fa)
@@ -154,15 +167,20 @@ class DesktopActions:
             return self.open(url, fa)
         typing = re.fullmatch(r"(?:type|dictate|تایپ کن)\s+(.+)",text,re.I)
         if typing:
-            try:
-                type_text(typing[1])
-                return "تایپ شد." if fa else "Typed."
-            except (OSError, ValueError, ImportError, subprocess.SubprocessError) as exc:
-                return ("تایپ انجام نشد. " if fa else "Typing failed. ") + str(exc)[:160]
+            return self.dictate(typing[1], fa) or ("تایپ شد." if fa else "Typed.")
         app = re.fullmatch(r"(?:launch|open app|open application) (.{1,80})|برنامه (.{1,80}?) را باز کن",text,re.I)
         if app:
             try:
                 return launch_app((app[1] or app[2]).rstrip("."), fa)
             except (OSError, subprocess.SubprocessError):
                 return "اجرای برنامه ممکن نشد." if fa else "Your desktop couldn't launch that app."
+        return None
+
+
+    @staticmethod
+    def dictate(text, fa):
+        try:
+            type_text(text)
+        except (OSError, ValueError, ImportError, subprocess.SubprocessError) as exc:
+            return ("تایپ انجام نشد. " if fa else "Typing failed. ") + str(exc)[:160]
         return None

@@ -8,22 +8,13 @@ from gi.repository import Atspi
 
 def main():
     text = sys.stdin.read()
-    pending = [Atspi.get_desktop(0)]
-    visited = 0
-    while pending and visited < 5000:
-        item = pending.pop()
-        visited += 1
-        if item is None:
-            continue
-        try:
-            state = item.get_state_set()
-            if state.contains(Atspi.StateType.FOCUSED) and state.contains(Atspi.StateType.EDITABLE):
-                if item.get_role() == Atspi.Role.PASSWORD_TEXT:
-                    return 2
-                return 0 if item.insert_text(item.get_caret_offset(), text, len(text.encode("utf-8"))) else 1
-            pending.extend(item.get_child_at_index(i) for i in range(min(item.get_child_count(), 300)))
-        except Exception:
-            continue
+    from controls import active_accessibles
+    _, nodes = active_accessibles()
+    for item, state in nodes:
+        if state.contains(Atspi.StateType.FOCUSED) and state.contains(Atspi.StateType.EDITABLE):
+            if item.get_role() == Atspi.Role.PASSWORD_TEXT:
+                return 2
+            return 0 if item.insert_text(item.get_caret_offset(), text, len(text.encode("utf-8"))) else 1
     return 1
 
 

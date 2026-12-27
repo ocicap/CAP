@@ -28,6 +28,20 @@ class Commands(unittest.TestCase):
         self.agent.handle("کپ، تایپ کن جلسه ساعت پنج", True)
         enter.assert_called_once_with("جلسه ساعت پنج")
 
+    @patch("webbrowser.open", return_value=True)
+    @patch("cap.actions.type_text")
+    def test_dictate_then_ask(self, enter, browser):
+        self.agent.handle("Type buy milk and ask what does pasteurization do from ChatGPT.", False)
+        enter.assert_called_once_with("buy milk")
+        browser.assert_not_called()
+        self.agent.handle("yes", False)
+        self.assertIn("what+does+pasteurization+do", browser.call_args.args[0])
+
+    @patch("cap.actions.type_text", side_effect=OSError("no field"))
+    def test_failed_first_action_does_not_queue_second(self, enter):
+        self.agent.handle("type agenda and then ask ChatGPT for suggestions", False)
+        self.assertIsNone(self.agent.pending)
+
     def test_focus_and_ambiguity(self):
         def unexpected(_):
             self.fail("unexpected activation")

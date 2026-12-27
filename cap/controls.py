@@ -20,12 +20,12 @@ def windows(action, name, expected):
     return operate(key, buttons, action, name, expected, lambda b: b.GetInvokePattern().Invoke())
 
 
-def linux(action, name, expected):
+def active_accessibles():
     import gi
     gi.require_version("Atspi", "2.0")
     from gi.repository import Atspi
     desktop = Atspi.get_desktop(0)
-    top = None
+    active = []
     for i in range(desktop.get_child_count()):
         app = desktop.get_child_at_index(i)
         if app is None:
@@ -33,26 +33,37 @@ def linux(action, name, expected):
         for j in range(app.get_child_count()):
             window = app.get_child_at_index(j)
             if window and window.get_state_set().contains(Atspi.StateType.ACTIVE):
-                top = window
-                break
-        if top:
-            break
-    if not top:
-        raise ValueError("No accessible foreground window")
-    key = f"{top.get_process_id()}/{top.get_name()}"
-    stack, buttons = [top], []
-    for _ in range(2500):
-        if not stack:
-            break
-        item = stack.pop()
-        if item is None:
-            continue
-        state = item.get_state_set()
+                active.append(window)
+    candidates = []
+    for window in active:
+        stack, nodes = [window], []
+        focused = False
+        while stack and len(nodes) < 2500:
+            item = stack.pop()
+            if item is None:
+                continue
+            state = item.get_state_set()
+            nodes.append((item, state))
+            focused |= state.contains(Atspi.StateType.FOCUSED)
+            stack.extend(item.get_child_at_index(i) for i in reversed(range(min(item.get_child_count(), 300))))
+        candidates.append((window, nodes, focused))
+    # A window-manager helper can also claim ACTIVE. Keyboard focus identifies the real target.
+    choices = [c for c in candidates if c[2]] or candidates
+    if len(choices) != 1:
+        raise ValueError("No unique focused window")
+    return choices[0][:2]
+
+
+def linux(action, name, expected):
+    top, nodes = active_accessibles()
+    from gi.repository import Atspi
+    key = f"{top.get_process_id()}/{top.path}"
+    buttons = []
+    for item, state in nodes:
         if item.get_role() in (Atspi.Role.PUSH_BUTTON, Atspi.Role.MENU_ITEM) and state.contains(
                 Atspi.StateType.SHOWING) and state.contains(Atspi.StateType.SENSITIVE):
             if item.get_name() and item.get_n_actions():
                 buttons.append((item.get_name(), item))
-        stack.extend(item.get_child_at_index(i) for i in reversed(range(min(item.get_child_count(), 300))))
     def invoke(button):
         if not button.do_action(0):
             raise ValueError("Control did not accept action")

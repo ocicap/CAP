@@ -9,14 +9,14 @@ CAP lives on your desktop as a red spider. Launch it and it speaks. Say **“Cap
 On Ubuntu, Debian, or Fedora with a desktop session, run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.3.0/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
+curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.3.1/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
 ```
 
 Open **CAP** from your applications menu, or run `~/.local/bin/cap`. The installer uses an available Python 3.10–3.13 with Tk, or downloads Python 3.12 into CAP’s own directory. Ubuntu systems with Python 3.14 can use the same command. Your system Python stays in place. CAP needs PortAudio for sound and uses Poppler for PDF extraction.
 
 ## Download for Windows
 
-[Download CAP Setup for Windows x64](https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.3.0/CAP-Setup.exe). Run the installer and open the **CAP** desktop shortcut. Setup downloads a per-user Python runtime if needed and installs the speech dependencies. The installer is unsigned. The Windows build has been packaged on Linux and awaits a real Windows audio test.
+[Download CAP Setup for Windows x64](https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.3.1/CAP-Setup.exe). Run the installer and open the **CAP** desktop shortcut. Setup downloads a per-user Python runtime if needed and installs the speech dependencies. The installer is unsigned. The Windows build has been packaged on Linux and awaits a real Windows audio test.
 
 ## What hears you and what speaks
 
@@ -31,6 +31,7 @@ Select your actual input under **Microphone**. Say **“Cap, open YouTube and se
 | “Open YouTube and search Shakira” | Opens a YouTube results page in your default browser. “Open YouTube” followed by “search for Shakira” also works. |
 | “Type meeting at noon” | Types the words into the currently focused text field and leaves them as a draft. Put the cursor in the destination first. |
 | “Ask ChatGPT why the sky is blue” | Asks you to confirm, then opens ChatGPT with that question in the URL. Sign-in and the site's response depend on your browser. The prompt may appear in browser history. |
+| “Type meeting notes and then ask ChatGPT for an agenda” | Types “meeting notes” in the focused field and asks before sending the separate question. |
 | “Launch Calculator” | Opens the matching installed application by display name. |
 | “List buttons” then “click Settings” | Reads named buttons in the active app. CAP asks before invoking a unique match and rechecks the window on confirmation. |
 | “Open Telegram and go to @username” | Opens the public username through Telegram’s link handler. |
