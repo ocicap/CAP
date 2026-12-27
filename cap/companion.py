@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from .actions import DesktopActions
 from . import cap_history, cap_knowledge, cap_reader, files
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "cap"
@@ -36,6 +37,7 @@ def complete(messages, *, local=False):
 
 class Companion:
     def __init__(self):
+        self.desktop = DesktopActions()
         self.reader = cap_reader.Reader()
         CONFIG.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = CONFIG / "conversation.sqlite3"
@@ -70,6 +72,9 @@ class Companion:
             return "بله، گوش می‌کنم." if self.fa else "Right here. What are we doing?"
         if self.fa and not re.search(r"[آ-ی]", text):
             return cap_reader.FARSI_REMINDER
+        action = self.desktop.handle(text, self.fa)
+        if action is not None:
+            return action
         if text.casefold().strip(".!?؟ ") in {"what did i say last", "what did i say last time", "آخرین بار چی گفتم"}:
             if self.turns:
                 return self.turns[-2]["content"]

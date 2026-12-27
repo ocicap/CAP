@@ -5,7 +5,7 @@ import time
 import tkinter as tk
 
 from .audio import Voice, listen
-from .companion import Companion
+from .companion import CONFIG, Companion
 from .spider import Spider
 
 
@@ -22,6 +22,8 @@ class Agent:
         self.follow = 0.0
         self.mic = "Preparing local microphone model…"
         self.output_error = ""
+        self.listen_stop = threading.Event()
+        self.listen_epoch = 0
         self.speaking = False
         self.voice = None
         root.title("CAP")
@@ -44,6 +46,10 @@ class Agent:
         self.lang = tk.Button(header, text="EN / فارسی", command=self.switch)
         self.lang.pack(side="right")
         tk.Button(header,text="Voice ID",command=self.enroll).pack(side="right",padx=5)
+        self.inputs = tk.Menubutton(header, text="Microphone", bg="#172239", fg="#dce6f6")
+        self.input_menu = tk.Menu(self.inputs, tearoff=False, postcommand=self.microphones)
+        self.inputs.configure(menu=self.input_menu)
+        self.inputs.pack(side="right", padx=5)
         self.canvas = tk.Canvas(root, bg=bg, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         self.spider = Spider(self.canvas)
@@ -59,12 +65,65 @@ class Agent:
         self.mic_button.pack(side="left")
         for label, fn in [("Type privately", self.type_privately), ("Stop voice", self.stop)]:
             tk.Button(controls,text=label,command=fn).pack(side="left",padx=4)
-        self.canvas.bind("<Button-1>", lambda e: self.call("کپ" if self.brain.fa else "cap"))
+        self.canvas.bind("<Button-1>", lambda e: self.listen_now())
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.call(None)
-        threading.Thread(target=listen, args=(self.events,self.busy,self.closing,
-                                              lambda: self.follow,self.muted,self.enrolling),daemon=True).start()
+        self.start_listener()
         self.tick()
+
+    def microphones(self):
+        self.input_menu.delete(0, "end")
+        self.input_menu.add_command(label="Listen to my next request", command=self.listen_now)
+        self.input_menu.add_command(label="Test speaker", command=lambda: self.call(None))
+        self.input_menu.add_command(label="Retry system default", command=lambda: self.start_listener(""))
+        try:
+            import sounddevice as sd
+            for index, info in enumerate(sd.query_devices()):
+                if info["max_input_channels"]:
+                    name = info["name"]
+                    self.input_menu.add_command(label=name, command=lambda n=name: self.start_listener(n))
+        except (OSError, ImportError):
+            self.input_menu.add_command(label="No input devices available", state="disabled")
+
+    def start_listener(self, device_name=None):
+        saved = CONFIG / "microphone"
+        if device_name is not None:
+            saved.write_text(device_name, encoding="utf-8")
+        elif saved.is_file():
+            device_name = saved.read_text(encoding="utf-8")
+        self.listen_stop.set()
+        self.listen_stop = threading.Event()
+        self.listen_epoch += 1
+        epoch = self.listen_epoch
+        stop = self.listen_stop
+        self.mic = "Preparing local microphone model…"
+        self.idle()
+
+        def run():
+            class ListenerEvents:
+                def put(_, item):
+                    if not stop.is_set():
+                        self.events.put(("listener", (epoch, item)))
+            device = None
+            if device_name:
+                try:
+                    import sounddevice as sd
+                    device = next(i for i, d in enumerate(sd.query_devices())
+                                  if d["max_input_channels"] and d["name"] == device_name)
+                except (StopIteration, OSError, ImportError):
+                    ListenerEvents().put(("mic", "Saved microphone unavailable · choose Microphone"))
+                    return
+            listen(ListenerEvents(), self.busy, stop, lambda: self.follow, self.muted,
+                   self.enrolling, device, lambda: "fa" if self.brain.fa else "en")
+        threading.Thread(target=run, daemon=True).start()
+
+    def listen_now(self):
+        if self.busy.is_set():
+            self.stop()
+        if self.muted.is_set():
+            self.toggle_mic()
+        self.follow = time.monotonic() + 30
+        self.status.set("Listening · speak your request")
 
     def type_privately(self):
         self.entry.pack(fill="x",padx=60,pady=4)
@@ -115,7 +174,10 @@ class Agent:
 
     def close(self):
         self.closing.set()
+        self.listen_stop.set()
         self.stop()
+        if hasattr(self, "tick_id"):
+            self.root.after_cancel(self.tick_id)
         self.root.destroy()
 
     def call(self, text):
@@ -151,6 +213,10 @@ class Agent:
     def tick(self):
         while not self.events.empty():
             kind, value = self.events.get()
+            if kind == "listener":
+                epoch, (kind, value) = value
+                if epoch != self.listen_epoch:
+                    continue
             if kind == "speaking":
                 self.speaking = True
                 self.status.set("Speaking…" if not self.brain.fa else "در حال صحبت…")
@@ -165,7 +231,7 @@ class Agent:
             elif kind == "heard" and not self.muted.is_set():
                 self.call(value)
         self.spider.draw(self.speaking)
-        self.root.after(36,self.tick)
+        self.tick_id = self.root.after(36,self.tick)
 
 
 def main():

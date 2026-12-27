@@ -44,14 +44,23 @@ if ! "$py" -c 'import ctypes; ctypes.CDLL("libportaudio.so.2")' 2>/dev/null; the
         exit 1
     fi
 fi
+if [ "${XDG_SESSION_TYPE:-x11}" = wayland ]; then
+    if ! /usr/bin/python3 -c 'import gi; gi.require_version("Atspi","2.0"); from gi.repository import Atspi' 2>/dev/null; then
+        if command -v apt-get >/dev/null; then sudo apt-get install -y python3-gi gir1.2-atspi-2.0 || echo 'Install AT-SPI bindings for desktop typing.'; fi
+    fi
+elif ! command -v xdotool >/dev/null; then
+    if command -v apt-get >/dev/null; then sudo apt-get install -y xdotool || echo 'Install xdotool for desktop typing.'; fi
+    if command -v dnf >/dev/null; then sudo dnf install -y xdotool || echo 'Install xdotool for desktop typing.'; fi
+fi
 if ! command -v pdftotext >/dev/null; then
     echo "For PDF reading, install poppler-utils with your package manager."
 fi
 mkdir -p "$prefix" "$bindir" "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-curl -fLsS https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.2.1/CAP-desktop.zip -o "$tmp/CAP.zip"
+curl -fLsS https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.3.0/CAP-desktop.zip -o "$tmp/CAP.zip"
 "$py" -m zipfile -e "$tmp/CAP.zip" "$tmp/src"
 "$py" -m venv "$prefix/venv"
 "$prefix/venv/bin/python" -m pip install "$tmp/src/CAP"
+"$prefix/venv/bin/python" -m cap.models || echo 'Model download incomplete. CAP will retry on launch.'
 ln -sf "$prefix/venv/bin/cap" "$bindir/cap"
 cp "$tmp/src/CAP/spider.svg" "$prefix/spider.svg"
 cat > "${XDG_DATA_HOME:-$HOME/.local/share}/applications/ocicap.desktop" <<EOF

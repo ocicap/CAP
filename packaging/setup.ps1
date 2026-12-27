@@ -25,3 +25,7 @@ if (-not $python) {
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the CAP environment.' }
 & (Join-Path $InstallDir 'venv\Scripts\python.exe') -m pip install (Join-Path $InstallDir 'source')
 if ($LASTEXITCODE -ne 0) { throw 'Could not install voice dependencies.' }
+
+& (Join-Path $InstallDir 'venv\Scripts\python.exe') -m cap.models
+if ($LASTEXITCODE -ne 0) { Write-Warning 'Model download incomplete. CAP will retry on launch.' }
+exit 0
