@@ -9,10 +9,10 @@ CAP lives on your desktop as a red spider. Launch it and it speaks. Say **“Cap
 On Ubuntu, Debian, or Fedora with a desktop session, run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.2.1/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
+curl -fsSL https://raw.githubusercontent.com/ocicap/CAP/v0.2.2/install.sh -o /tmp/install-cap.sh && sh /tmp/install-cap.sh
 ```
 
-Open **CAP** from your applications menu, or run `~/.local/bin/cap`. The installer creates a per-user Python environment. It uses the system package manager if Python, Tk, or PortAudio is missing. Other distributions need Python 3.10–3.13 with Tk and venv, PortAudio, and curl. PDF extraction also uses Poppler.
+Open **CAP** from your applications menu, or run `~/.local/bin/cap`. The installer uses an available Python 3.10–3.13 with Tk, or downloads Python 3.12 into CAP’s own directory. Ubuntu systems with Python 3.14 can use the same command. Your system Python stays in place. CAP needs PortAudio for sound and uses Poppler for PDF extraction.
 
 ## Download for Windows
 

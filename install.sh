@@ -1,23 +1,53 @@
 #!/bin/sh
 set -eu
 prefix="${XDG_DATA_HOME:-$HOME/.local/share}/cap-agent"
-bindir="${HOME}/.local/bin"
-py=${CAP_PYTHON:-python3}
-if ! "$py" -c 'import tkinter,venv,ctypes.util,sys; assert (3,10)<=sys.version_info[:2]<(3,14) and ctypes.util.find_library("portaudio")' 2>/dev/null || ! "$py" -c 'import ensurepip' 2>/dev/null; then
-    if command -v apt-get >/dev/null; then
-        sudo apt-get update
-        sudo apt-get install -y python3 python3-tk python3-venv libportaudio2 poppler-utils
-    elif command -v dnf >/dev/null; then
-        sudo dnf install -y python3 python3-tkinter python3-pip portaudio poppler-utils
-    else
-        echo 'Install Python 3.10–3.13 with Tk, venv and PortAudio, then rerun.' >&2
+bindir="${XDG_BIN_HOME:-$HOME/.local/bin}"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+usable_python() {
+    "$1" -c 'import sys, tkinter, ensurepip, venv; sys.exit(0 if (3,10) <= sys.version_info[:2] < (3,14) else 1)' >/dev/null 2>&1
+}
+
+py=
+for candidate in "${CAP_PYTHON:-python3}" python3 python3.12 python3.13 python3.11 python3.10 "$prefix/tools/python3.12"; do
+    if usable_python "$candidate"; then
+        py=$candidate
+        break
+    fi
+done
+if [ -z "$py" ]; then
+    echo "Setting up Python 3.12 for CAP in $prefix/runtime…"
+    uv_bin=$(command -v uv || true)
+    if [ -z "$uv_bin" ]; then
+        # The bootstrap tool is temporary. Keep the interpreter under CAP's own directory.
+        curl -fLsS https://astral.sh/uv/0.9.18/install.sh -o "$tmp/install-uv.sh"
+        UV_UNMANAGED_INSTALL="$tmp/tools" sh "$tmp/install-uv.sh"
+        uv_bin="$tmp/tools/uv"
+    fi
+    export UV_PYTHON_INSTALL_DIR="$prefix/runtime" UV_PYTHON_BIN_DIR="$prefix/tools"
+    "$uv_bin" python install 3.12
+    py=$("$uv_bin" python find --managed-python 3.12)
+    if ! usable_python "$py"; then
+        echo "CAP's downloaded Python could not load Tk or venv. Details:" >&2
+        "$py" -c 'import tkinter, ensurepip, venv' >&2
         exit 1
     fi
 fi
-"$py" -c 'import sys; assert (3,10)<=sys.version_info[:2]<(3,14), "CAP requires Python 3.10–3.13; set CAP_PYTHON to a supported interpreter."'
+echo "Installing CAP with $("$py" --version) ($py)"
+if ! "$py" -c 'import ctypes; ctypes.CDLL("libportaudio.so.2")' 2>/dev/null; then
+    if command -v apt-get >/dev/null; then
+        sudo apt-get install -y libportaudio2 || { sudo apt-get update && sudo apt-get install -y libportaudio2; }
+    elif command -v dnf >/dev/null; then
+        sudo dnf install -y portaudio
+    else
+        echo "Install the PortAudio runtime for your distribution and rerun." >&2
+        exit 1
+    fi
+fi
+if ! command -v pdftotext >/dev/null; then
+    echo "For PDF reading, install poppler-utils with your package manager."
+fi
 mkdir -p "$prefix" "$bindir" "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 curl -fLsS https://raw.githubusercontent.com/ocicap/CAP/downloads-v0.2.1/CAP-desktop.zip -o "$tmp/CAP.zip"
 "$py" -m zipfile -e "$tmp/CAP.zip" "$tmp/src"
 "$py" -m venv "$prefix/venv"
